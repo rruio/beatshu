@@ -92,20 +92,50 @@
   }
 
   function getDifficultyConfig() {
-    const value = elements.difficulty.value;
-    switch (value) {
+    const mode = elements.difficulty.value;
+    // 进度（0 在开局，1 在结束），使用缓动使中后段更陡峭
+    const progress = clamp(1 - state.timeLeftMs / GAME_DURATION_MS, 0, 1);
+    const t = easeInOutCubic(progress);
+
+    let start, end;
+    switch (mode) {
       case "easy":
-        return { moleLifeMs: 900, gapMinMs: 220, gapMaxMs: 520 };
+        start = { moleLifeMs: 950, gapMinMs: 260, gapMaxMs: 540 };
+        end   = { moleLifeMs: 650, gapMinMs: 180, gapMaxMs: 360 };
+        break;
       case "hard":
-        return { moleLifeMs: 500, gapMinMs: 120, gapMaxMs: 280 };
+        start = { moleLifeMs: 650, gapMinMs: 160, gapMaxMs: 380 };
+        end   = { moleLifeMs: 350, gapMinMs: 80,  gapMaxMs: 180 };
+        break;
       case "normal":
       default:
-        return { moleLifeMs: 700, gapMinMs: 160, gapMaxMs: 420 };
+        start = { moleLifeMs: 800, gapMinMs: 200, gapMaxMs: 460 };
+        end   = { moleLifeMs: 500, gapMinMs: 120, gapMaxMs: 240 };
+        break;
     }
+
+    const moleLifeMs = Math.round(lerp(start.moleLifeMs, end.moleLifeMs, t));
+    const gapMinMs   = Math.round(lerp(start.gapMinMs,   end.gapMinMs,   t));
+    // 确保最大间隔始终不小于最小间隔 + 40ms，避免负数或过小范围
+    const gapMaxMs   = Math.max(gapMinMs + 40, Math.round(lerp(start.gapMaxMs, end.gapMaxMs, t)));
+
+    return { moleLifeMs, gapMinMs, gapMaxMs };
   }
 
   function randInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
   function formatTime(ms) {
